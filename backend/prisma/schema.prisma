@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id        String     @id @default(cuid())
+  name      String
+  email     String     @unique
+  password  String
+  role      Role       @default(USER)
+  createdAt DateTime   @default(now())
+  playlists Playlist[]
+  favorites Favorite[]
+}
+
+model Artist {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  bio       String?
+  imageUrl  String?
+  songs     Song[]
+  albums    Album[]
+  createdAt DateTime @default(now())
+}
+
+model Album {
+  id          String   @id @default(cuid())
+  title       String
+  coverUrl    String?
+  releaseYear Int?
+  artistId    String
+  artist      Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  songs       Song[]
+  createdAt   DateTime @default(now())
+}
+
+model Song {
+  id           String         @id @default(cuid())
+  title        String
+  duration     Int            @default(0)
+  audioUrl     String?
+  coverUrl     String?
+  genre        String?
+  plays        Int            @default(0)
+  artistId     String
+  albumId      String?
+  artist       Artist         @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  album        Album?         @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  favorites    Favorite[]
+  playlistSongs PlaylistSong[]
+  createdAt    DateTime       @default(now())
+}
+
+model Playlist {
+  id          String         @id @default(cuid())
+  name        String
+  description String?
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  songs       PlaylistSong[]
+  createdAt   DateTime       @default(now())
+}
+
+model PlaylistSong {
+  playlistId String
+  songId     String
+  addedAt    DateTime @default(now())
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  song       Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, songId])
+}
+
+model Favorite {
+  userId    String
+  songId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  song      Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([userId, songId])
+}
